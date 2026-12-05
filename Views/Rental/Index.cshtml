@@ -1,0 +1,24 @@
+@model IEnumerable<ASPCoreFirstApp.Models.Rental>
+@{
+    ViewData["Title"] = "Locations";
+    var movieNames = (Dictionary<int, string>)ViewBag.MovieNames;
+    var customerNames = (Dictionary<int, string>)ViewBag.CustomerNames;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Locations</h1>
+    <a asp-action="Create" class="btn btn-primary">Nouvelle location</a>
+</div>
+<table class="table table-striped">
+    <thead><tr><th>Film</th><th>Client</th><th>Date</th></tr></thead>
+    <tbody>
+    @foreach (var rental in Model)
+    {
+        <tr>
+            <td>@(movieNames.GetValueOrDefault(rental.MovieId, $"Film #{rental.MovieId}"))</td>
+            <td>@(customerNames.GetValueOrDefault(rental.CustomerId, $"Client #{rental.CustomerId}"))</td>
+            <td>@rental.RentedAt.ToLocalTime().ToString("g")</td>
+        </tr>
+    }
+    </tbody>
+</table>

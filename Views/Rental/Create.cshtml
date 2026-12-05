@@ -1,0 +1,28 @@
+@model ASPCoreFirstApp.Models.ViewModels.RentalCreateViewModel
+@{
+    ViewData["Title"] = "Nouvelle location";
+}
+
+<h1>Nouvelle location</h1>
+<form asp-action="Create" method="post" class="col-md-6">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="MovieId" class="form-label">Film disponible</label>
+        <select asp-for="MovieId" class="form-select" asp-items="ViewBag.MovieId">
+            <option value="">-- Sélectionner un film --</option>
+        </select>
+        <span asp-validation-for="MovieId" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="CustomerId" class="form-label">Client</label>
+        <select asp-for="CustomerId" class="form-select" asp-items="ViewBag.CustomerId">
+            <option value="">-- Sélectionner un client --</option>
+        </select>
+        <span asp-validation-for="CustomerId" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Louer</button>
+    <a asp-action="Index" class="btn btn-secondary">Annuler</a>
+</form>
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
