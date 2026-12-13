@@ -139,4 +139,82 @@ Sans contrôle de propriété, un client pourrait remplacer l'identifiant dans `
 
 Le service vérifie à la fois l'identifiant de la location et le `CustomerId` du client connecté. Si la location appartient à un autre client, le détail n'est pas retourné et la page répond HTTP 404.
 
+# Partie 3 — Scénario à dérouler
+
+Le scénario complet a été déroulé sur l'application lancée en local (`http://localhost:5116`). Le tableau ci-dessous résume les 8 étapes vérifiées, suivies de leurs captures d'écran.
+
+| N° | Scénario | Résultat attendu | Statut |
+|---|---|---|---|
+| 1 | Anonyme ouvre le catalogue (`/Movie`) | Liste affichée, pas de lien « Mes locations » | Validé |
+| 2 | Anonyme tente `/Rental/MesLocations` | Redirection vers la connexion | Validé |
+| 3 | Inscription avec ville (`Tunis`) | Utilisateur + client créés | Validé |
+| 4 | Client loue un film disponible (`Inception`) | Location créée, film indisponible | Validé |
+| 5 | Même client loue le même film | Refus avec message métier | Validé |
+| 6 | Client tente `/Genre/Create` | Accès refusé | Validé |
+| 7 | Admin crée un genre (`Documentaire`) | Succès | Validé |
+| 8 | Admin ouvre la liste des utilisateurs (`/UserManagement`) | E-mails et villes affichés | Validé |
+
+### 1. Anonyme ouvre le catalogue
+
+En navigation anonyme (`Register` / `Login` affichés), `/Movie` affiche la liste des films disponibles (`Gladiator`, `Inception`, `Interstellar`) et le lien « Mes locations » n'apparaît pas dans la barre de navigation.
+
+![Étape 1 — Catalogue en mode anonyme](./screenshots/scenario-01-catalogue-anonyme.png)
+
+### 2. Anonyme tente `/Rental/MesLocations`
+
+L'accès direct à `/Rental/MesLocations` sans authentification déclenche une redirection vers `/Identity/Account/Login?ReturnUrl=%2FRental%2FMesLocations`.
+
+![Étape 2 — Redirection vers la page de connexion](./screenshots/scenario-02-redirection-login.png)
+
+### 3. Inscription avec ville
+
+Inscription sur `/Identity/Account/Register` avec l'e-mail `client.scenario@example.com` et la ville `Tunis`. L'utilisateur est connecté automatiquement et le lien « Mes locations » apparaît dans la barre de navigation.
+
+Vérification en base de données (utilisateur Identity lié au client dans `RentalDb`) :
+- `IdentityDb.db` (`AspNetUsers`) : `Email = client.scenario@example.com`, `City = Tunis`, `CustomerId = 13`
+- `RentalDb.db` (`Customers`) : `Id = 13`, `Name = client.scenario@example.com`, `Email = client.scenario@example.com`
+
+![Étape 3 — Inscription réussie avec ville](./screenshots/scenario-03-inscription-ville.png)
+
+### 4. Client loue un film disponible
+
+Le client ouvre la fiche du film `Inception` (`/Movie/Details/4`) et clique sur « Louer ». La location est créée dans « Mes locations » avec le message de confirmation, puis la fiche du film indique qu'il n'est plus disponible.
+
+![Étape 4a — Location créée dans Mes locations](./screenshots/scenario-04a-location-creee.png)
+
+![Étape 4b — Film désormais indisponible sur sa fiche](./screenshots/scenario-04b-film-indisponible.png)
+
+### 5. Même client loue le même film
+
+Une seconde tentative de location du même film `Inception` (via un second onglet resté ouvert sur la fiche avant la première location) est refusée par `RentalService` avec le message métier en rouge : « Ce film n'est pas disponible. ». Aucune deuxième location n'est créée.
+
+![Étape 5 — Refus avec message métier](./screenshots/scenario-05-refus-double-location.png)
+
+### 6. Client tente `Genre/Create`
+
+Connecté avec le rôle `Customer`, l'accès à `/Genre/Create` est bloqué par `[Authorize(Roles = "Admin")]` et redirige vers `/Identity/Account/AccessDenied`.
+
+![Étape 6 — Accès refusé sur Genre/Create](./screenshots/scenario-06-acces-refuse-genre-create.png)
+
+### 7. Admin crée un genre
+
+Après déconnexion puis connexion avec le compte administrateur (`admin@example.com`), la création du genre `Documentaire` sur `/Genre/Create` réussit et le genre apparaît dans la liste `/Genre`.
+
+![Étape 7 — Création du genre par l'administrateur](./screenshots/scenario-07-admin-creation-genre.png)
+
+### 8. Admin ouvre la liste des utilisateurs
+
+La page `/UserManagement` (accessible uniquement au rôle `Admin`) affiche la liste des utilisateurs avec leur adresse e-mail et leur ville, dont `client.scenario@example.com` (`Tunis`).
+
+![Étape 8 — Liste des utilisateurs avec e-mails et villes](./screenshots/scenario-08-admin-liste-utilisateurs.png)
+
+## Ce qui n'a pas marché et comment je l'ai résolu
+
+- **Choix du `DbContext` dans le repository générique** : le repository générique ne savait pas quel `DbContext` utiliser entre `ApplicationDbContext` et `RentalDbContext`. J'ai lié les repositories explicitement au contexte concerné.
+- **Captive dependency sur `MovieService`** : enregistré temporairement en singleton, `MovieService` dépendait d'un repository scoped et provoquait une `InvalidOperationException` au démarrage. Je l'ai enregistré en scoped.
+- **Concurrence lors d'une location** : deux clients pouvaient tenter de louer le même film en même temps. J'ai ajouté `[ConcurrencyCheck]` sur `Movie.IsAvailable` et géré `DbUpdateConcurrencyException` dans `RentalService`; une seule location est maintenant enregistrée.
+- **Faille IDOR sur le détail d'une location** : un client pouvait essayer de consulter la location d'un autre en changeant l'identifiant dans l'URL (`/Rental/Details/{id}`). Le service vérifie maintenant à la fois l'identifiant de la location et le `CustomerId` du client connecté (HTTP 404 sinon).
+- **Lien « Mes locations » visible pour les anonymes** : dans `Views/Shared/_Layout.cshtml`, le lien « Mes locations » s'affichait même sans être connecté, contrairement au scénario 1. Je l'ai conditionné avec `@if (User.Identity?.IsAuthenticated == true)`.
+- **Route `/Rental/MesLocations`** : l'action de liste des locations s'appelait uniquement `Index`, ce qui provoquait un 404 après connexion si l'utilisateur venait de `/Rental/MesLocations`. J'ai ajouté l'action `MesLocations()` qui délègue à `Index()` en spécifiant explicitement la vue `"Index"`.
+
 

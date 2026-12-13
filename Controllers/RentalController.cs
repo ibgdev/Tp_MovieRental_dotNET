@@ -35,11 +35,13 @@ public class RentalController : Controller
         ApplicationUser? user = await _userManager.GetUserAsync(User);
         if (user?.CustomerId is not int customerId)
         {
-            return View(Array.Empty<RentalHistoryItemVm>());
+            return View("Index", Array.Empty<RentalHistoryItemVm>());
         }
 
-        return View(await _rentalService.GetRentalHistoryAsync(customerId));
+        return View("Index", await _rentalService.GetRentalHistoryAsync(customerId));
     }
+
+    public Task<IActionResult> MesLocations() => Index();
 
     [HttpPost("/Rental/Louer/{movieId:int}")]
     [ValidateAntiForgeryToken]
