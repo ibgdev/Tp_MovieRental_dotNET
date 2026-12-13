@@ -13,6 +13,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite
 builder.Services.AddDbContext<RentalDbContext>(options => options.UseSqlite(builder.Configuration.GetConnectionString("RentalConnection")));
 
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+builder.Services.AddScoped<IMovieRepository, MovieRepository>();
+builder.Services.AddScoped<IMovieService, MovieService>();
 
 builder.Services.Configure<MongoSettings>(builder.Configuration.GetSection("Mongo"));
 

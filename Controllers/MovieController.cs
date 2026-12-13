@@ -11,52 +11,32 @@ namespace ASPCoreFirstApp.Controllers
         private readonly ApplicationDbContext _context;
         private readonly IRentalService _rentalService;
         private readonly IReviewService _reviewService;
+        private readonly IMovieService _movieService;
 
-        public MovieController(ApplicationDbContext context, IRentalService rentalService, IReviewService reviewService)
+        public MovieController(
+            ApplicationDbContext context,
+            IRentalService rentalService,
+            IReviewService reviewService,
+            IMovieService movieService)
         {
             _context = context;
             _rentalService = rentalService;
             _reviewService = reviewService;
+            _movieService = movieService;
         }
 
         // GET: /<controller>/
         public async Task<IActionResult> Index(
+            Guid? genreId,
             string? sortOrder,
             int page = 1,
             int pageSize = 5)
         {
-            page = Math.Max(page, 1);
-            pageSize = pageSize is 5 or 10 or 20 ? pageSize : 5;
-
-            IQueryable<Movie> moviesQuery = _context.Movies
-                .Include(movie => movie.Genre)
-                .AsNoTracking();
-
-            moviesQuery = sortOrder switch
-            {
-                "name_desc" => moviesQuery.OrderByDescending(movie => movie.Name),
-                "genre" => moviesQuery.OrderBy(movie => movie.Genre!.Name).ThenBy(movie => movie.Name),
-                "genre_desc" => moviesQuery.OrderByDescending(movie => movie.Genre!.Name).ThenBy(movie => movie.Name),
-                _ => moviesQuery.OrderBy(movie => movie.Name)
-            };
-
-            int totalMovies = await moviesQuery.CountAsync();
-            int totalPages = Math.Max((int)Math.Ceiling(totalMovies / (double)pageSize), 1);
-            page = Math.Min(page, totalPages);
-
-            List<Movie> movies = await moviesQuery
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync();
-
-            return View(new MovieIndexViewModel
-            {
-                Movies = movies,
-                Page = page,
-                PageSize = pageSize,
-                TotalPages = totalPages,
-                SortOrder = sortOrder
-            });
+            return View(await _movieService.GetAvailableMoviesPagedAsync(
+                genreId,
+                sortOrder,
+                page,
+                pageSize));
         }
 
         public async Task<IActionResult> Edit(int id)

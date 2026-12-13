@@ -1,5 +1,6 @@
 using ASPCoreFirstApp.Data;
 using ASPCoreFirstApp.Models;
+using ASPCoreFirstApp.Models.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace ASPCoreFirstApp.Services;
@@ -41,5 +42,44 @@ public class RentalService(
         await _rentalContext.SaveChangesAsync();
         return new RentalResult(true);
 
+    }
+
+    public async Task<List<RentalHistoryItemVm>> GetRentalHistoryAsync(int customerId)
+    {
+        var rentals = await _rentalContext.Rentals
+            .AsNoTracking()
+            .Where(rental => rental.CustomerId == customerId)
+            .Select(rental => new { rental.MovieId, rental.RentedAt })
+            .ToListAsync();
+
+        if (rentals.Count == 0)
+        {
+            return [];
+        }
+
+        int[] movieIds = rentals
+            .Select(rental => rental.MovieId)
+            .Distinct()
+            .ToArray();
+
+        Dictionary<int, string> movieTitles = await _catalogContext.Movies
+            .AsNoTracking()
+            .Where(movie => movieIds.Contains(movie.Id))
+            .ToDictionaryAsync(movie => movie.Id, movie => movie.Name);
+
+        return rentals.Select(rental =>
+        {
+            if (!movieTitles.TryGetValue(rental.MovieId, out string? title))
+            {
+                throw new InvalidOperationException(
+                    $"Rental references movie {rental.MovieId}, which does not exist in the catalog.");
+            }
+
+            return new RentalHistoryItemVm
+            {
+                MovieTitle = title,
+                RentedAt = rental.RentedAt
+            };
+        }).ToList();
     }
 }

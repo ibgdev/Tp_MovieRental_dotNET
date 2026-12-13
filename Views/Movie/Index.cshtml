@@ -16,17 +16,18 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div class="btn-group" role="group" aria-label="Sort movies">
-        <a asp-action="Index" asp-route-sortOrder="" asp-route-pageSize="@Model.PageSize"
+        <a asp-action="Index" asp-route-genreId="@Model.GenreId" asp-route-sortOrder="" asp-route-pageSize="@Model.PageSize"
            class="btn btn-sm @(Model.SortOrder is null or "" ? "btn-primary" : "btn-outline-primary")">Title A-Z</a>
-        <a asp-action="Index" asp-route-sortOrder="name_desc" asp-route-pageSize="@Model.PageSize"
+        <a asp-action="Index" asp-route-genreId="@Model.GenreId" asp-route-sortOrder="name_desc" asp-route-pageSize="@Model.PageSize"
            class="btn btn-sm @(Model.SortOrder == "name_desc" ? "btn-primary" : "btn-outline-primary")">Title Z-A</a>
-        <a asp-action="Index" asp-route-sortOrder="genre" asp-route-pageSize="@Model.PageSize"
+        <a asp-action="Index" asp-route-genreId="@Model.GenreId" asp-route-sortOrder="genre" asp-route-pageSize="@Model.PageSize"
            class="btn btn-sm @(Model.SortOrder == "genre" ? "btn-primary" : "btn-outline-primary")">Genre</a>
-        <a asp-action="Index" asp-route-sortOrder="genre_desc" asp-route-pageSize="@Model.PageSize"
+        <a asp-action="Index" asp-route-genreId="@Model.GenreId" asp-route-sortOrder="genre_desc" asp-route-pageSize="@Model.PageSize"
            class="btn btn-sm @(Model.SortOrder == "genre_desc" ? "btn-primary" : "btn-outline-primary")">Genre Z-A</a>
     </div>
     <form asp-action="Index" method="get" class="d-flex align-items-center gap-2">
         <input type="hidden" name="sortOrder" value="@Model.SortOrder" />
+        <input type="hidden" name="genreId" value="@Model.GenreId" />
         <input type="hidden" name="page" value="1" />
         <label for="pageSize" class="text-muted">Per page</label>
         <select id="pageSize" name="pageSize" class="form-select form-select-sm" onchange="this.form.submit()">
@@ -84,14 +85,14 @@
     <nav class="mt-3" aria-label="Movie pages">
         <ul class="pagination justify-content-center">
             <li class="page-item @(!Model.HasPreviousPage ? "disabled" : "")">
-                <a class="page-link" asp-action="Index" asp-route-sortOrder="@Model.SortOrder"
+                <a class="page-link" asp-action="Index" asp-route-genreId="@Model.GenreId" asp-route-sortOrder="@Model.SortOrder"
                    asp-route-page="@(@Model.Page - 1)" asp-route-pageSize="@Model.PageSize">Previous</a>
             </li>
             <li class="page-item disabled">
                 <span class="page-link">Page @Model.Page of @Model.TotalPages</span>
             </li>
             <li class="page-item @(!Model.HasNextPage ? "disabled" : "")">
-                <a class="page-link" asp-action="Index" asp-route-sortOrder="@Model.SortOrder"
+                <a class="page-link" asp-action="Index" asp-route-genreId="@Model.GenreId" asp-route-sortOrder="@Model.SortOrder"
                    asp-route-page="@(@Model.Page + 1)" asp-route-pageSize="@Model.PageSize">Next</a>
             </li>
         </ul>

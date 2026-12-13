@@ -9,6 +9,7 @@ public class MovieIndexViewModel
     public int PageSize { get; init; }
     public int TotalPages { get; init; }
     public string? SortOrder { get; init; }
+    public Guid? GenreId { get; init; }
 
     public bool HasPreviousPage => Page > 1;
     public bool HasNextPage => Page < TotalPages;
