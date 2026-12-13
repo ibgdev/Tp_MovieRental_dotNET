@@ -1,5 +1,6 @@
 using ASPCoreFirstApp.Models;
 using ASPCoreFirstApp.Data;
+using ASPCoreFirstApp.Repositories;
 using ASPCoreFirstApp.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,6 +11,8 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddDbContext<RentalDbContext>(options => options.UseSqlite(builder.Configuration.GetConnectionString("RentalConnection")));
+
+builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 
 builder.Services.Configure<MongoSettings>(builder.Configuration.GetSection("Mongo"));
 
