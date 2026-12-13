@@ -13,13 +13,20 @@
         </select>
         <span asp-validation-for="MovieId" class="text-danger"></span>
     </div>
-    <div class="mb-3">
-        <label asp-for="CustomerId" class="form-label">Client</label>
-        <select asp-for="CustomerId" class="form-select" asp-items="ViewBag.CustomerId">
-            <option value="">-- Sélectionner un client --</option>
-        </select>
-        <span asp-validation-for="CustomerId" class="text-danger"></span>
-    </div>
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="mb-3">
+            <label asp-for="CustomerId" class="form-label">Client</label>
+            <select asp-for="CustomerId" class="form-select" asp-items="ViewBag.CustomerId">
+                <option value="">-- Sélectionner un client --</option>
+            </select>
+            <span asp-validation-for="CustomerId" class="text-danger"></span>
+        </div>
+    }
+    else
+    {
+        <input type="hidden" asp-for="CustomerId" />
+    }
     <button type="submit" class="btn btn-primary">Louer</button>
     <a asp-action="Index" class="btn btn-secondary">Annuler</a>
 </form>

@@ -10,5 +10,7 @@ public class Movie
     public string Name { get; set; } = string.Empty;
     public Guid GenreId { get; set; }
     public Genre? Genre { get; set; }
+
+    [ConcurrencyCheck]
     public bool IsAvailable { get; set; } = true;
 }

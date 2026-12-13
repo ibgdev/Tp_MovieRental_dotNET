@@ -9,9 +9,12 @@
         <h1 class="mb-1">Movies</h1>
         <p class="text-muted mb-0">Browse and manage your movie collection.</p>
     </div>
-    <a asp-action="Create" class="btn btn-primary">
-        <span aria-hidden="true">+</span> Add movie
-    </a>
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="Create" class="btn btn-primary">
+            <span aria-hidden="true">+</span> Add movie
+        </a>
+    }
 </div>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -66,12 +69,15 @@
                             <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary me-1">
                                 Details
                             </a>
-                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">
-                                Edit
-                            </a>
-                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">
-                                Delete
-                            </a>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">
+                                    Edit
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">
+                                    Delete
+                                </a>
+                            }
                             <a asp-controller="Review" asp-action="Index" asp-route-movieId="@item.Id"
                                class="btn btn-sm btn-outline-success">
                                 Reviews

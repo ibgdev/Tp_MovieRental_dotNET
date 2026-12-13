@@ -8,6 +8,7 @@ public interface IRentalService
         int movieId,
         int customerId);
     Task<List<RentalHistoryItemVm>> GetRentalHistoryAsync(int customerId);
+    Task<RentalHistoryItemVm?> GetRentalDetailsAsync(int rentalId, int customerId);
 }
 
 public sealed record RentalResult(bool Succeeded, string? ErrorMessage = null);

@@ -1,6 +1,8 @@
 using ASPCoreFirstApp.Models;
 using ASPCoreFirstApp.Models.ViewModels;
 using ASPCoreFirstApp.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -9,23 +11,24 @@ namespace ASPCoreFirstApp.Controllers
     public class MovieController : Controller
     {
         private readonly ApplicationDbContext _context;
-        private readonly IRentalService _rentalService;
         private readonly IReviewService _reviewService;
         private readonly IMovieService _movieService;
+        private readonly UserManager<ApplicationUser> _userManager;
 
         public MovieController(
             ApplicationDbContext context,
-            IRentalService rentalService,
             IReviewService reviewService,
-            IMovieService movieService)
+            IMovieService movieService,
+            UserManager<ApplicationUser> userManager)
         {
             _context = context;
-            _rentalService = rentalService;
             _reviewService = reviewService;
             _movieService = movieService;
+            _userManager = userManager;
         }
 
         // GET: /<controller>/
+        [AllowAnonymous]
         public async Task<IActionResult> Index(
             Guid? genreId,
             string? sortOrder,
@@ -39,6 +42,7 @@ namespace ASPCoreFirstApp.Controllers
                 pageSize));
         }
 
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(int id)
         {
             Movie? movie = await _context.Movies.FindAsync(id);
@@ -52,6 +56,7 @@ namespace ASPCoreFirstApp.Controllers
             return View(movie);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("Id,Name,GenreId")] Movie movie)
@@ -91,6 +96,7 @@ namespace ASPCoreFirstApp.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int id)
         {
             Movie? movie = await _context.Movies
@@ -106,6 +112,7 @@ namespace ASPCoreFirstApp.Controllers
             return View(movie);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -121,6 +128,7 @@ namespace ASPCoreFirstApp.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [AllowAnonymous]
         public async Task<IActionResult> Details(int id)
         {
             Movie? movie = await _context.Movies
@@ -135,6 +143,7 @@ namespace ASPCoreFirstApp.Controllers
 
             IReadOnlyList<Review> reviews = [];
             double? averageRating = null;
+            ApplicationUser? currentUser = await _userManager.GetUserAsync(User);
 
             reviews = await _reviewService.GetByMovieIdAsync(id);
             averageRating = await _reviewService.GetAverageRatingAsync(id);
@@ -142,9 +151,9 @@ namespace ASPCoreFirstApp.Controllers
             MovieCustomerViewModel movieCustomerViewModel = new MovieCustomerViewModel
             {
                 Movie = movie,
-                Customers = GetCustomers(),
                 Reviews = reviews,
                 AverageRating = averageRating,
+                CanRent = currentUser?.CustomerId is not null,
             };
             return View(movieCustomerViewModel);
         }
@@ -170,12 +179,14 @@ namespace ASPCoreFirstApp.Controllers
             return View(customer);
         }
 
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create()
         {
             await LoadGenres();
             return View();
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Name,GenreId")] Movie movie)
@@ -203,24 +214,6 @@ namespace ASPCoreFirstApp.Controllers
             await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Rent(int movieId, int customerId)
-        {
-            RentalResult result = await _rentalService.RentAsync(movieId, customerId);
-
-            if (!result.Succeeded)
-            {
-                TempData["Error"] = result.ErrorMessage ?? "La location a échoué.";
-            }
-            else
-            {
-                TempData["Success"] = "Le film a été loué avec succès.";
-            }
-
-            return RedirectToAction(nameof(Details), new { id = movieId });
         }
 
         private async Task LoadGenres(Guid? selectedGenreId = null)

@@ -26,25 +26,23 @@
             <div class="alert alert-success" role="status">@reviewSuccess</div>
         }
 
-        @if (Model.Movie.IsAvailable)
+        @if (Model.Movie.IsAvailable && Model.CanRent)
         {
-            <form asp-action="Rent" method="post" class="row g-2 align-items-end mb-4">
-                <input type="hidden" name="movieId" value="@Model.Movie.Id" />
+            <form asp-controller="Rental" asp-action="Louer" asp-route-movieId="@Model.Movie.Id"
+                  method="post" class="row g-2 align-items-end mb-4">
                 @Html.AntiForgeryToken()
-                <div class="col-md-6">
-                    <label for="customerId" class="form-label">Client</label>
-                    <select id="customerId" name="customerId" class="form-select" required>
-                        <option value="">-- Sélectionner un client --</option>
-                        @foreach (var customer in Model.Customers)
-                        {
-                            <option value="@customer.Id">@customer.Name</option>
-                        }
-                    </select>
-                </div>
                 <div class="col-auto">
                     <button type="submit" class="btn btn-primary">Louer</button>
                 </div>
             </form>
+        }
+        else if (Model.Movie.IsAvailable && User.Identity?.IsAuthenticated != true)
+        {
+            <p><a asp-area="Identity" asp-page="/Account/Login">Connectez-vous pour louer ce film.</a></p>
+        }
+        else if (Model.Movie.IsAvailable)
+        {
+            <p class="text-muted">Votre compte n'est pas associé à un client.</p>
         }
         else
         {
